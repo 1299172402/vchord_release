@@ -160,7 +160,7 @@ jobs:
 
       # ---------- 7. 上传 pgvector 扩展包 ----------
       - name: Upload pgvector artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pgvector-pg18-win64
           path: |
@@ -171,7 +171,7 @@ jobs:
 
       # ---------- 8. 上传 vchord 扩展包 ----------
       - name: Upload vchord artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vchord-pg18-win64
           path: |
@@ -181,7 +181,7 @@ jobs:
 
       # ---------- 9. 上传完整便携 PG（含 pgvector + vchord）----------
       - name: Upload full portable PostgreSQL with extensions
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: postgresql-18.7-4-win64-with-pgvector-vchord
           path: ${{ env.PGROOT }}
