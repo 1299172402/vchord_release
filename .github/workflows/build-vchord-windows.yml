@@ -25,7 +25,7 @@ jobs:
       # ---------- 1a. 恢复 PG 缓存 ----------
       - name: Cache PostgreSQL ${{ env.PG_VERSION }}
         id: pg-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}\pgsql
           key: pg-${{ runner.os }}-${{ env.PG_VERSION }}
@@ -100,7 +100,7 @@ jobs:
 
       # ---------- 4. 缓存 cargo 依赖 ----------
       - name: Cache cargo registry
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
