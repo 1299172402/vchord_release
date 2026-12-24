@@ -109,7 +109,7 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
 
       # ---------- 5. 构建 vchord ----------
-      - name: Build vchord
+      - name: Build and install vchord
         shell: cmd
         env:
           CLANG_PATH: C:\Program Files\LLVM\bin\clang.exe
@@ -125,3 +125,64 @@ jobs:
           where clang
           clang --version
           cargo run --locked -p xtask --release -- build
+          echo ---------- install vchord into portable PostgreSQL ----------
+          copy /Y build\pkglibdir\vchord.dll "%PGROOT%\lib\"
+          copy /Y build\sharedir\extension\vchord* "%PGROOT%\share\extension\"
+          echo === lib ===
+          dir "%PGROOT%\lib\vchord.dll"
+          echo === extension ===
+          dir "%PGROOT%\share\extension\vchord*"
+
+      # ---------- 6. 验证 vector 与 vchord 能正常加载 ----------
+      - name: Verify extensions load
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $pgBin = Join-Path $env:PGROOT "bin"
+          $pgData = Join-Path $env:RUNNER_TEMP "pgtestdata"
+          $pgLog  = Join-Path $env:RUNNER_TEMP "pgtest.log"
+
+          if (Test-Path $pgData) { Remove-Item -Recurse -Force $pgData }
+
+          & "$pgBin\initdb.exe" -D $pgData -U postgres -A trust --encoding=UTF8 --locale=C
+          & "$pgBin\pg_ctl.exe" -D $pgData -l $pgLog -o "-h 127.0.0.1 -p 55432 -c shared_preload_libraries=vchord" -w start
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content $pgLog -Tail 40
+            throw "pg_ctl start failed"
+          }
+
+          & "$pgBin\psql.exe" -h 127.0.0.1 -p 55432 -U postgres -d postgres -v ON_ERROR_STOP=1 `
+            -c "CREATE EXTENSION vector;" `
+            -c "CREATE EXTENSION vchord CASCADE;" `
+            -c "SELECT extname, extversion FROM pg_extension WHERE extname IN ('vector','vchord');"
+
+          & "$pgBin\pg_ctl.exe" -D $pgData -m fast stop
+
+      # ---------- 7. 上传 pgvector 扩展包 ----------
+      - name: Upload pgvector artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pgvector-pg18-win64
+          path: |
+            ${{ env.PGROOT }}/lib/vector.dll
+            ${{ env.PGROOT }}/share/extension/vector*
+            ${{ env.PGROOT }}/include/server/extension/vector/*
+          if-no-files-found: error
+
+      # ---------- 8. 上传 vchord 扩展包 ----------
+      - name: Upload vchord artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vchord-pg18-win64
+          path: |
+            build/pkglibdir/vchord.dll
+            build/sharedir/extension/vchord*
+          if-no-files-found: error
+
+      # ---------- 9. 上传完整便携 PG（含 pgvector + vchord）----------
+      - name: Upload full portable PostgreSQL with extensions
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgresql-18.7-4-win64-with-pgvector-vchord
+          path: ${{ env.PGROOT }}
+          if-no-files-found: error
