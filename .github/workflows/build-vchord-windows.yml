@@ -22,23 +22,34 @@ jobs:
           fetch-depth: 1
 
       # ---------- 1. 下载并解压 EDB PostgreSQL 18 便携包 ----------
+      # ---------- 1a. 恢复 PG 缓存 ----------
+      - name: Cache PostgreSQL ${{ env.PG_VERSION }}
+        id: pg-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}\pgsql
+          key: pg-${{ runner.os }}-${{ env.PG_VERSION }}
+
+      # ---------- 1b. 缓存未命中时才下载解压 ----------
       - name: Download PostgreSQL ${{ env.PG_VERSION }} Windows binaries
+        if: steps.pg-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           $url = "https://get.enterprisedb.com/postgresql/postgresql-${{ env.PG_VERSION }}-windows-x64-binaries.zip"
           $zip = "$env:RUNNER_TEMP\pg18.zip"
           $pgRoot = "$env:RUNNER_TEMP\pgsql"
           Write-Host "Downloading $url"
-          try {
-            Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -TimeoutSec 600
-          } catch {
-            Write-Error "Download failed: $($_.Exception.Message)"
-            exit 1
-          }
+          Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -TimeoutSec 600
           Write-Host "Downloaded size: $((Get-Item $zip).Length) bytes"
           Expand-Archive -Path $zip -DestinationPath $pgRoot -Force
+
+      # ---------- 1c. 无论是否命中缓存，都定位 pg_config 并设置环境变量 ----------
+      - name: Locate pg_config and export env
+        shell: pwsh
+        run: |
+          $pgRoot = "$env:RUNNER_TEMP\pgsql"
           $bin = Get-ChildItem $pgRoot -Recurse -Filter "pg_config.exe" | Select-Object -First 1
-          if (-not $bin) { Write-Error "pg_config.exe not found in archive" }
+          if (-not $bin) { Write-Error "pg_config.exe not found" }
           $actualRoot = Split-Path (Split-Path $bin.FullName -Parent) -Parent
           echo "PGROOT=$actualRoot" >> $env:GITHUB_ENV
           echo "PG_CONFIG=$($bin.FullName)" >> $env:GITHUB_ENV
