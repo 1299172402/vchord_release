@@ -59,3 +59,14 @@ jobs:
             Write-Error "postgres*.lib not found in $lib"
           }
           Write-Host "Dev files OK"
+
+      # ---------- 2. pgvector（vchord 硬依赖）----------
+      - name: Build and install pgvector
+        shell: cmd
+        run: |
+          cd /d %TEMP%
+          if exist pgvector rmdir /s /q pgvector
+          git clone --branch v1.0.0 --depth 1 https://github.com/pgvector/pgvector.git
+          cd pgvector
+          nmake /NOLOGO /F Makefile.win
+          nmake /NOLOGO /F Makefile.win install
