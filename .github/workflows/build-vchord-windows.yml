@@ -107,3 +107,21 @@ jobs:
             ~/.cargo/git
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
+
+      # ---------- 5. 构建 vchord ----------
+      - name: Build vchord
+        shell: cmd
+        env:
+          CLANG_PATH: C:\Program Files\LLVM\bin\clang.exe
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
+          CLANG_NO_DEFAULT_CONFIG: "1"
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VS_PATH=%%i
+          echo VS_PATH=%VS_PATH%
+          call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
+          echo PG_CONFIG=%PG_CONFIG%
+          echo PGROOT=%PGROOT%
+          where link
+          where clang
+          clang --version
+          cargo run --locked -p xtask --release -- build
