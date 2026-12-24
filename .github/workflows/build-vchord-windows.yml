@@ -64,6 +64,7 @@ jobs:
       - name: Build and install pgvector
         shell: cmd
         run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           cd /d %TEMP%
           if exist pgvector rmdir /s /q pgvector
           git clone --branch v1.0.0 --depth 1 https://github.com/pgvector/pgvector.git
