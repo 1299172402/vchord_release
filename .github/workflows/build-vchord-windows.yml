@@ -1,0 +1,27 @@
+name: Build vchord on Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      # 载入文件
+      - uses: actions/checkout@v7
+
+      - name: Checkout vchord
+        uses: actions/checkout@v7
+        with:
+          repository: pgsty/vchord
+          ref: 1.5.0
+          fetch-depth: 1
+          path: vchord
+
+      - name: test checkout
+        shell: pwsh
+        run: |
+          Write-Host "Current directory: $(Get-Location)"
+          Write-Host "Contents:"
+          Get-ChildItem -Recurse | ForEach-Object { Write-Host $_.FullName }
