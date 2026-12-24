@@ -71,3 +71,28 @@ jobs:
           cd pgvector
           nmake /NOLOGO /F Makefile.win
           nmake /NOLOGO /F Makefile.win install
+
+      # ---------- 3. Rust 工具链 ----------
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Verify Rust version
+        shell: pwsh
+        run: |
+          $ver = (rustc --version)
+          Write-Host $ver
+          $num = ($ver -split ' ')[1]
+          $minor = [int]($num -split '\.')[1]
+          if ($minor -lt 100) {
+            Write-Error "Rust >= 1.100.0 required, got $ver"
+          }
+
+      # ---------- 4. 缓存 cargo 依赖 ----------
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
