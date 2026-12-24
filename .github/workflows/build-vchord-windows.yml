@@ -64,9 +64,9 @@ jobs:
       - name: Build and install pgvector
         shell: cmd
         run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VS_PATH=%%i
+          call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
           cd /d %TEMP%
-          if exist pgvector rmdir /s /q pgvector
           git clone --branch v1.0.0 --depth 1 https://github.com/pgvector/pgvector.git
           cd pgvector
           nmake /NOLOGO /F Makefile.win
