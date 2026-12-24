@@ -2,26 +2,60 @@ name: Build vchord on Windows
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
   build-windows:
     runs-on: windows-latest
+    env:
+      PG_VERSION: "18.7-4"   # EDB 版本
 
     steps:
       # 载入文件
-      - uses: actions/checkout@v7
-
       - name: Checkout vchord
         uses: actions/checkout@v7
         with:
           repository: pgsty/vchord
           ref: 1.5.0
           fetch-depth: 1
-          path: vchord
 
-      - name: test checkout
+      # ---------- 1. 下载并解压 EDB PostgreSQL 18 便携包 ----------
+      - name: Download PostgreSQL ${{ env.PG_VERSION }} Windows binaries
         shell: pwsh
         run: |
-          Write-Host "Current directory: $(Get-Location)"
-          Write-Host "Contents:"
-          Get-ChildItem -Recurse | ForEach-Object { Write-Host $_.FullName }
+          $url = "https://get.enterprisedb.com/postgresql/postgresql-${{ env.PG_VERSION }}-windows-x64-binaries.zip"
+          $zip = "$env:RUNNER_TEMP\pg18.zip"
+          $pgRoot = "$env:RUNNER_TEMP\pgsql"
+          Write-Host "Downloading $url"
+          try {
+            Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -TimeoutSec 600
+          } catch {
+            Write-Error "Download failed: $($_.Exception.Message)"
+            exit 1
+          }
+          Write-Host "Downloaded size: $((Get-Item $zip).Length) bytes"
+          Expand-Archive -Path $zip -DestinationPath $pgRoot -Force
+          $bin = Get-ChildItem $pgRoot -Recurse -Filter "pg_config.exe" | Select-Object -First 1
+          if (-not $bin) { Write-Error "pg_config.exe not found in archive" }
+          $actualRoot = Split-Path (Split-Path $bin.FullName -Parent) -Parent
+          echo "PGROOT=$actualRoot" >> $env:GITHUB_ENV
+          echo "PG_CONFIG=$($bin.FullName)" >> $env:GITHUB_ENV
+          echo "$($bin.DirectoryName)" >> $env:GITHUB_PATH
+          & $bin.FullName --version
+
+      - name: Verify dev headers and libs
+        shell: pwsh
+        run: |
+          $inc = & $env:PG_CONFIG --includedir-server
+          $lib = & $env:PG_CONFIG --libdir
+          Write-Host "includedir-server = $inc"
+          Write-Host "libdir = $lib"
+          if (-not (Test-Path (Join-Path $inc "postgres.h"))) {
+            Write-Error "postgres.h not found in $inc"
+          }
+          if (-not (Get-ChildItem $lib -Filter "postgres*.lib" -ErrorAction SilentlyContinue)) {
+            Write-Error "postgres*.lib not found in $lib"
+          }
+          Write-Host "Dev files OK"
