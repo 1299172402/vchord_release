@@ -42,7 +42,7 @@ $PGROOT = "D:\pgsql"
 ### 1. 初始化
 
 ```powershell
-& "$PGROOT\bin\initdb.exe" -D "$PGROOT\data" -U postgres -A trust --encoding=UTF8 --locale=C
+& "$PGROOT\bin\initdb.exe" -D "$PGROOT\data" -U postgres -A scram-sha-256 -E UTF8 --locale=C -W
 ```
 
 ### 2. 启动
