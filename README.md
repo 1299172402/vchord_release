@@ -35,6 +35,10 @@
 
 以下假设 `PGROOT = D:\pgsql`，数据目录 `D:\pgsql\data`，日志 `D:\pgsql\postgres.log`。
 
+```powershell
+$PGROOT = "D:\pgsql"
+```
+
 ### 1. 初始化
 
 ```powershell
