@@ -175,8 +175,8 @@ jobs:
         with:
           name: vchord-pg18-win64
           path: |
-            build/pkglibdir/vchord.dll
-            build/sharedir/extension/vchord*
+            ${{ env.PGROOT }}/lib/vchord.dll
+            ${{ env.PGROOT }}/share/extension/vchord*
           if-no-files-found: error
 
       # ---------- 9. 上传完整便携 PG（含 pgvector + vchord）----------
